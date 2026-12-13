@@ -8,7 +8,7 @@ All packages use the default pure Rust `pulse` backend unless stated otherwise.
 |---|---|---|
 | AUR | `packaging/aur/grava/`, `packaging/aur/grava-git/` | Deferred until the maintainer can register an AUR account |
 | Nix | `flake.nix`, `flake.lock`, `packaging/nix/` | Available directly through the GitHub flake; not in Nixpkgs |
-| Snap | `snap/snapcraft.yaml`, manual `Snap` workflow | Public on `latest/edge`: amd64 revision 1, arm64 revision 2 |
+| Snap | `snap/snapcraft.yaml`, manual `Snap` workflow | Public on `latest/edge`: amd64 revision 3, arm64 revision 4 |
 | APT | `packaging/apt/`, manual `APT repository` workflow | Live at `https://qinzinn.github.io/Grava/apt` for amd64 and arm64 |
 | DNF | `packaging/fedora/build-srpm.sh`, COPR `zinnn/grava` | Live for Fedora 43/44 on x86_64 and aarch64 |
 | Void | source template and `packaging/void/build-binary.sh` | Build a local package or submit upstream when eligible |
@@ -78,7 +78,7 @@ Reference: [Nixpkgs Rust packaging](https://github.com/NixOS/nixpkgs/blob/master
 ## Snap Store
 
 The publisher is `zinnn`, and [grava](https://snapcraft.io/grava) is public on
-`latest/edge`: version `0.1.0`, amd64 revision **1** and arm64 revision **2**.
+`latest/edge`: version `0.1.0`, amd64 revision **3** and arm64 revision **4**.
 Both uploads passed Store processing. The Store listing uses the Music and Audio
 category, project/source/issue links and recording-interface instructions. Its
 metadata is managed through the dashboard; review it when publishing new versions.
@@ -104,8 +104,8 @@ the former Candid browser authentication, so do not use `--experimental-login`
 or `SNAPCRAFT_STORE_AUTH=candid`. The supported Ubuntu One flow prompts for your
 email, password and optional second factor directly in the terminal.
 
-On Fedora, `packaging/snap/store.sh` runs the official Canonical Snapcraft OCI
-image with rootless Podman, without installing snapd on the host. Run the login
+`packaging/snap/store.sh` runs the official Canonical Snapcraft OCI
+image with Podman or Docker, without installing snapd on the host. Run the login
 step in your own terminal:
 
 ```sh

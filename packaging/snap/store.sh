@@ -1,11 +1,26 @@
 #!/bin/sh
-# Run the official Snapcraft CLI on Fedora without installing snapd.
+# Run the official Snapcraft CLI in a container without installing snapd.
 set -eu
 umask 077
 
 # Canonical's 8_core24 image, verified as Snapcraft 8.11.1.
 image='ghcr.io/canonical/snapcraft@sha256:0443273552768a3230c2ede3aa47e567da0242bfbb0a7bb1283093208c404a0c'
 credential_dir="${XDG_STATE_HOME:-$HOME/.local/state}/grava/snap-store"
+
+if command -v podman >/dev/null 2>&1; then
+    runtime=podman
+    vol_rw=':Z'
+    vol_ro=':ro,Z'
+    user_flags=''
+elif command -v docker >/dev/null 2>&1; then
+    runtime=docker
+    vol_rw=''
+    vol_ro=':ro'
+    user_flags="--user $(id -u):$(id -g) -e HOME=/tmp"
+else
+    printf '%s\n' 'Neither podman nor docker is installed.' >&2
+    exit 1
+fi
 
 usage() {
     printf '%s\n' 'Usage: packaging/snap/store.sh login | status | upload FILE.snap' >&2
@@ -27,8 +42,9 @@ case "$action" in
         login_dir=$(mktemp -d "$credential_dir/login.XXXXXX")
         trap '[ ! -f "$login_dir/store.json" ] || rm -- "$login_dir/store.json"; rmdir -- "$login_dir"' EXIT
         expires=$(date -u -d '+1 day' '+%Y-%m-%dT%H:%M:%SZ')
-        podman run --rm -it --entrypoint /bin/snapcraft \
-            --volume "$login_dir:/credentials:Z" "$image" \
+        # shellcheck disable=SC2086
+        "$runtime" run --rm -it $user_flags --entrypoint /bin/snapcraft \
+            --volume "$login_dir:/credentials${vol_rw}" "$image" \
             export-login /credentials/store.json --snaps=grava --channels=edge \
             --acls=package_access,package_push,package_release --expires="$expires"
         chmod 0600 "$login_dir/store.json"
@@ -56,14 +72,16 @@ case "$action" in
             set -- upload "/artifacts/$artifact_name" --release=edge
         fi
         if [ "$action" = upload ]; then
-            podman run --rm --entrypoint /bin/sh \
-                --volume "$credential_dir:/credentials:ro,Z" \
-                --volume "$artifact_dir:/artifacts:ro,Z" "$image" -ec \
+            # shellcheck disable=SC2086
+            "$runtime" run --rm $user_flags --entrypoint /bin/sh \
+                --volume "$credential_dir:/credentials${vol_ro}" \
+                --volume "$artifact_dir:/artifacts${vol_ro}" "$image" -ec \
                 'export SNAPCRAFT_STORE_CREDENTIALS="$(cat /credentials/store.json)"; exec /bin/snapcraft "$@"' \
                 snapcraft "$@"
         else
-            podman run --rm --entrypoint /bin/sh \
-                --volume "$credential_dir:/credentials:ro,Z" "$image" -ec \
+            # shellcheck disable=SC2086
+            "$runtime" run --rm $user_flags --entrypoint /bin/sh \
+                --volume "$credential_dir:/credentials${vol_ro}" "$image" -ec \
                 'export SNAPCRAFT_STORE_CREDENTIALS="$(cat /credentials/store.json)"; exec /bin/snapcraft "$@"' \
                 snapcraft "$@"
         fi
