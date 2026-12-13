@@ -34,7 +34,6 @@ parts:
     plugin: rust
     source: .
     rust-channel: stable
-    stage-packages: [libgcc-s1]
     override-build: |
       craftctl default
       install -Dm755 snap/snap-launch "$CRAFT_PART_INSTALL/bin/snap-launch"
